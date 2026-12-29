@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Discover books{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> READ · SHARE · REPEAT</span>
+      <h1>Find your next<br><span>favourite chapter.</span></h1>
+      <p class="hero-lead">Pass a good book forward. Discover stories, share what you love, and exchange books with readers around you.</p>
+      <a class="btn btn-light btn-lg hero-cta" href="#collection">Explore the collection <span aria-hidden="true">↘</span></a>
+      <div class="hero-note"><span class="avatar-stack"><i>R</i><i>A</i><i>M</i></span><span>A community built around stories worth sharing</span></div>
+    </div>
+    <div class="hero-art" aria-label="Illustration of a stack of books">
+      <div class="hero-spark spark-one">✦</div><div class="hero-spark spark-two">✳</div>
+      <div class="hero-book book-back"><span>THE ART<br>OF READING</span></div>
+      <div class="hero-book book-mid"><span>little<br>moments</span></div>
+      <div class="hero-book book-front"><span>STORIES<br>CONNECT US</span><small>BOOKNYX EDITION</small></div>
+      <div class="hero-orbit"></div>
+    </div>
+  </div>
+</section>
+<section class="collection-section" id="collection">
+  <div class="container">
+    <div class="section-heading">
+      <div><span class="eyebrow blue-eyebrow">THE COMMUNITY SHELF</span><h2>Books to fall into</h2><p>Find a story that feels like it was waiting for you.</p></div>
+      <span class="book-count">{{ books|length }} available</span>
+    </div>
+    <form class="search-panel row g-2 align-items-center" method="get" action="{{ url_for('index') }}">
+      <div class="col-lg"><label class="visually-hidden" for="q">Search books</label><div class="search-input"><span>⌕</span><input id="q" name="q" value="{{ q }}" placeholder="Search by title or author"></div></div>
+      <div class="col-lg-3"><label class="visually-hidden" for="category">Category</label><select id="category" name="category" class="form-select"><option value="">All categories</option>{% for item in categories %}<option value="{{ item }}" {{ 'selected' if category == item else '' }}>{{ item }}</option>{% endfor %}</select></div>
+      <div class="col-lg-auto"><button class="btn btn-primary search-btn" type="submit">Find a book</button></div>
+    </form>
+    {% if books %}
+    <div class="book-grid">
+      {% for book in books %}
+      <article class="book-card">
+        <div class="cover-frame"><img src="{{ url_for('static', filename='covers/' + book.cover) }}" alt="Cover artwork for {{ book.title }}"><span class="condition-pill">{{ book.condition }}</span></div>
+        <div class="book-info">
+          <span class="book-category">{{ book.category }}</span>
+          <h3>{{ book.title }}</h3><p class="book-author">by {{ book.author }}</p>
+          <div class="book-owner"><span class="owner-avatar">{{ book.owner[:1]|upper }}</span><span>Shared by <strong>{{ book.owner }}</strong></span></div>
+          <form class="request-form" method="post" action="{{ url_for('request_exchange', book_id=book.id) }}">
+            <input class="form-control" name="requester" placeholder="Your name" aria-label="Your name" required>
+            <button class="btn btn-outline-primary w-100" type="submit">Request exchange <span>→</span></button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">✧</div><h3>No books found just yet</h3><p>Try another search, or be the first to add a book to the shelf.</p><a class="btn btn-primary" href="{{ url_for('add_book') }}">List a book</a></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

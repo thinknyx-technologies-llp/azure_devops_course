@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Exchange requests{% endblock %}
+{% block content %}
+<section class="requests-page"><div class="container">
+  <div class="section-heading"><div><span class="eyebrow blue-eyebrow">YOUR BOOKNYX ACTIVITY</span><h1>Exchange requests</h1><p>Keep track of books finding their next reader.</p></div></div>
+  {% if items %}
+  <div class="request-list">{% for item in items %}
+    <article class="request-row">
+      <div class="request-book-thumb"><img src="{{ url_for('static', filename='covers/' + item.book.cover) }}" alt="Cover artwork for {{ item.book.title }}"></div>
+      <div class="request-details"><span class="book-category">{{ item.book.category }}</span><h3>{{ item.book.title }}</h3><p>{{ item.requester }} would like to exchange with {{ item.book.owner }}.</p>{% if item.message %}<p class="request-message">“{{ item.message }}”</p>{% endif %}</div>
+      <div class="request-actions"><span class="status-pill status-{{ item.status|lower }}">{{ item.status }}</span>{% if item.status == 'Pending' %}<form method="post" action="{{ url_for('update_request', request_id=item.id, action='accept') }}"><button class="btn btn-primary btn-sm">Accept</button></form><form method="post" action="{{ url_for('update_request', request_id=item.id, action='decline') }}"><button class="btn btn-outline-secondary btn-sm">Decline</button></form>{% endif %}</div>
+    </article>
+  {% endfor %}</div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">↗</div><h3>No requests yet</h3><p>When someone requests a book, it will appear here.</p><a class="btn btn-primary" href="{{ url_for('index') }}">Browse books</a></div>
+  {% endif %}
+</div></section>
+{% endblock %}
