@@ -1,0 +1,37 @@
+# Verify Git installation
+git --version
+
+# Configure Git username and email
+git config --global user.name "Your Name"
+git config --global user.email "mail@example.com"
+
+# Verify Git configuration
+git config --global --list
+
+# Create and navigate to project directory
+mkdir devops-project
+cd devops-project
+
+# Initialize Git repository
+git init
+
+# Create a file and add content
+touch story.txt
+echo "text1" > story.txt
+
+# Check repository status
+git status
+
+# Stage and commit the first change
+git add story.txt
+git commit -m "first version"
+
+# Add another line
+echo "text2" >> story.txt
+
+# Stage and commit the second change
+git add story.txt
+git commit -m "second version"
+
+# View commit history
+git log

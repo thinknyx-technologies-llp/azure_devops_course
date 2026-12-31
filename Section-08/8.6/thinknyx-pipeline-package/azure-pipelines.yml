@@ -1,0 +1,29 @@
+trigger:
+- main
+
+pool:
+ vmImage: ubuntu-latest
+
+steps:
+- task: UsePythonVersion@0
+  displayName: Use Python 3.x
+  inputs:
+    versionSpec: '3.x'
+
+- script: |
+    python -m pip install --upgrade pip
+    python -m pip install build twine
+  displayName: Install Build Tools
+
+- script: |
+    python -m build
+  displayName: Build Python Package
+
+- task: TwineAuthenticate@1
+  displayName: Authenticate with Azure Artifacts
+  inputs:
+    artifactFeed: 'thinknyx-food-delivery-app/ThinknyxPackage'
+
+- script: |
+    python -m twine upload -r ThinknyxPackage --config-file $(PYPIRC_PATH)  dist/*
+  displayName: Publish Package to Azure Artifacts

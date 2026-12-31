@@ -1,0 +1,25 @@
+# Navigate to the local repository
+cd devops-project
+
+# View available local branches
+git branch
+
+# Create a feature branch and switch to it
+git checkout -b feature
+
+# Make changes to your files, then stage and commit them
+git add .
+git commit -m "Add product category filter"
+
+# Push the feature branch to Azure Repos
+git push -u origin feature
+
+# Switch back to the main branch
+git checkout main
+
+# Pull the latest changes from the remote main branch
+git pull origin main
+
+# After completing the Pull Request in Azure Repos,
+# update your local main branch
+git pull origin main

@@ -1,0 +1,16 @@
+# Navigate to the local repository
+cd devops-project
+
+# Append new content to story.txt
+echo "text3" >> story.txt
+
+# Stage and commit the changes
+git add story.txt
+git commit -m "Third commit"
+
+# Push local changes to Azure Repos
+git push
+
+# Pull the latest changes from Azure Repos
+# Run this after committing the change through the Azure DevOps web interface
+git pull

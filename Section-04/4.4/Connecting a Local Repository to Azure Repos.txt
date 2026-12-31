@@ -1,0 +1,11 @@
+# Navigate to the existing local repository
+cd devops-project
+
+# Rename the current branch to main
+git branch -M main
+
+# Add the Azure Repos remote repository
+git remote add origin https://thinktest@dev.azure.com/thinktest/test/_git/test
+
+# Push the local main branch to Azure Repos
+git push -u origin main

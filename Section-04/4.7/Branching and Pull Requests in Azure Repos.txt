@@ -1,0 +1,25 @@
+# Navigate to the local repository
+cd devops-project
+
+# View available local branches
+git branch
+
+# Create and switch to a new feature branch
+git checkout -b feature
+
+# Add a change to story.txt
+echo "Change from feature branch" >> story.txt
+
+# Stage and commit the changes
+git add .
+git commit -m "Feature branch commit"
+
+# Push the feature branch to Azure Repos
+git push -u origin feature
+
+# Switch back to the main branch
+git checkout main
+
+# After completing the Pull Request in Azure Repos,
+# pull the merged changes into the local main branch
+git pull origin main

@@ -1,0 +1,20 @@
+# Create a virtual environment
+python -m venv .venv
+
+# Activate the virtual environment
+.venv\Scripts\Activate.ps1
+
+# Install Azure Artifacts authentication support
+python -m pip install artifacts-keyring
+
+# Configure pip to use the Azure Artifacts feed
+python -m pip config set global.index-url "FEED_INDEX_URL"
+
+# Install the published package
+python -m pip install thinknyx-greetings
+
+# Verify package installation
+python -m pip show thinknyx-greetings
+
+# Run the application
+python app.py

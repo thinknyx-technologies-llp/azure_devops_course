@@ -1,0 +1,28 @@
+# Update version = "1.0.1" in pyproject.toml
+
+# Build the package
+python -m build
+
+# Publish the new version
+twine upload -r ThinknyxPackages dist/*
+
+# Switch to the consuming application
+cd ..\restaurant-client
+
+# Activate virtual environment
+.venv\Scripts\Activate.ps1
+
+# Install a specific package version
+python -m pip install --index-url "FEED_INDEX_URL" thinknyx-greetings==1.0.0
+
+# Verify installed version
+python -m pip show thinknyx-greetings
+
+# Upgrade to version 1.0.1
+python -m pip install --upgrade --index-url "FEED_INDEX_URL" thinknyx-greetings==1.0.1
+
+# Verify updated version
+python -m pip show thinknyx-greetings
+
+# Run the application
+python app.py

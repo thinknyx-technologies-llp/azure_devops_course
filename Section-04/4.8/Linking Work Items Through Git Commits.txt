@@ -1,0 +1,20 @@
+# Navigate to the local repository
+cd devops-project
+
+# Pull the latest changes from all remote branches
+git pull --all
+
+# Switch to the feature branch
+git checkout feature
+
+# Add a change to story.txt
+echo "test6 from feature" >> story.txt
+
+# Stage the changes
+git add .
+
+# Commit with the Azure Boards work item ID
+git commit -m "Updated category filter #10"
+
+# Push the changes to Azure Repos
+git push -u origin feature
