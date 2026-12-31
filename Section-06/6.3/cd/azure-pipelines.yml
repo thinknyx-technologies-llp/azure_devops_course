@@ -1,0 +1,66 @@
+trigger:
+- main
+
+pool:
+ vmImage: ubuntu-latest
+
+stages:
+
+- stage: Build
+  displayName: Build Stage
+
+  jobs:
+    - job: BuildJob
+      displayName: Build Application
+
+      steps:
+        - script: echo "Building the application.."
+          displayName: Build Application
+
+- stage: Deploy_Development
+  displayName: Deploy to Development
+  dependsOn: Build
+
+  jobs:
+    - deployment: DeployToDevelopment
+      displayName: Deploy to Development
+      environment: Development
+
+      strategy:
+       runOnce:
+         deploy:
+           steps:
+             - script: echo "Deploying the Application to Developmement.."
+               displayName: Deploy to Development
+
+- stage: Deploy_Testing
+  displayName: Deploy to Testing
+  dependsOn: Deploy_Development
+
+  jobs:
+  - deployment: DeployToTesting
+    displayName: Deploy to Testing
+    environment: Testing
+
+    strategy: 
+      runOnce: 
+        deploy:
+          steps:
+            - script: echo "Deploying the Application to Testing.."
+              displayName: Deploy to Testing
+
+- stage: Deploy_Production
+  displayName: Deploy to production
+  dependsOn: Deploy_Testing
+
+  jobs:
+  - deployment: DeployToProduction
+    displayName: Deploy to Production
+    environment: Production
+
+    strategy:
+      runOnce:
+        deploy: 
+          steps:
+            - script: echo "Deploying the Application to Production.."
+              displayName: Deploy to production

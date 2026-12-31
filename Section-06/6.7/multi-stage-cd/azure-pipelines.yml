@@ -1,0 +1,115 @@
+trigger:
+- main
+
+pool:
+ vmImage: $(UBUNTU_VM_IMAGE)
+
+variables:
+  - group: PipelineSettings
+
+stages:
+  - stage: Build
+    displayName: Build Stage
+
+    jobs: 
+      - job: BuildJob
+        displayName: Build Python Application
+        steps:
+          - template: templates/python-setup.yml
+
+          - script: |
+              python app.py
+            displayName: Run Application
+
+  - stage: Test
+    displayName: Test Stage
+    dependsOn: Build
+    jobs:
+      - job: TestJob
+        displayName: Run Unit Tests
+        steps:
+          - template: templates/python-setup.yml
+
+          - script: |
+              python -m pytest test_app.py --junitxml=test-results.xml
+            displayName: Execute Unit Tests
+
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'test-results.xml'
+              failTaskOnFailedTests: true
+            condition: succeededOrFailed()
+            displayName: Publish Test Results
+
+          - script: |
+               mkdir -p drop
+               cp app.py requirements.txt drop/
+            displayName: Prepare Application Files
+
+          - task: PublishPipelineArtifact@1
+            inputs:
+              targetPath: 'drop'
+              artifact: 'python-app'
+              publishLocation: pipeline
+            displayName: Publish Pipeline Artifact
+
+  - stage: Deploy
+    displayName: Deploy Stage
+    dependsOn: Test
+    jobs:
+      - deployment: DeployJob
+        displayName: Deploy Python Application
+        environment: Development
+        
+        strategy:
+         runOnce:
+           deploy:
+             steps:
+               - download: current
+                 artifact: python-app
+               - script: |
+                   echo "Downloaded Application files: "
+                   ls -la "$(Pipeline.Workspace)/python-app"
+                   echo "Deploying Python Application to Development.."
+                 displayName: Deploy Application
+
+  - stage: Deploy_Testing
+    displayName: Deploy Python Application to Testing
+    dependsOn: Deploy
+    jobs:
+      - deployment: DeployToTesting
+        displayName: Deploy Python Application
+        environment: Testing
+        
+        strategy:
+         runOnce:
+           deploy:
+             steps:
+               - download: current
+                 artifact: python-app
+               - script: |
+                   echo "Downloaded Application files: "
+                   ls -la "$(Pipeline.Workspace)/python-app"
+                   echo "Deploying Python Application to Testing.."
+                 displayName: Deploy to Testing
+            
+  - stage: Deploy_Production
+    displayName: Deploy Python Application to Prod
+    dependsOn: Deploy_Testing
+    jobs:
+      - deployment: DeployToProd
+        displayName: Deploy Python Application
+        environment: Production
+        
+        strategy:
+         runOnce:
+           deploy:
+             steps:
+               - download: current
+                 artifact: python-app
+               - script: |
+                   echo "Downloaded Application files: "
+                   ls -la "$(Pipeline.Workspace)/python-app"
+                   echo "Deploying Python Application to Prod.."
+                 displayName: Deploy to Prod
