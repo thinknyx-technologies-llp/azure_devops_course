@@ -1,0 +1,18 @@
+trigger:
+- main
+
+pool:
+ vmImage: "ubuntu-latest"
+
+steps:
+- script: |
+    python --version
+    python3 app.py
+
+schedules:
+    - cron: "*/5 * * * *"
+      displayName: Every 5 minutes
+      branches:
+          include:
+              - main
+      always: true

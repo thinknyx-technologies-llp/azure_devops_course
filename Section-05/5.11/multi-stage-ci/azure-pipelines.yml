@@ -1,0 +1,65 @@
+trigger:
+- main
+
+pool:
+ vmImage: $(UBUNTU_VM_IMAGE)
+
+variables:
+  - group: PipelineSettings
+
+stages:
+  - stage: Build
+    displayName: Build Stage
+
+    jobs: 
+      - job: BuildJob
+        displayName: Build Python Application
+        steps:
+          - template: templates/python-setup.yml
+
+          - script: |
+              python app.py
+            displayName: Run Application
+
+  - stage: Test
+    displayName: Test Stage
+    dependsOn: Build
+    jobs:
+      - job: TestJob
+        displayName: Run Unit Tests
+        steps:
+          - template: templates/python-setup.yml
+
+          - script: |
+              python -m pytest test_app.py --junitxml=test-results.xml
+            displayName: Execute Unit Tests
+
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'test-results.xml'
+              failTaskOnFailedTests: true
+            condition: succeededOrFailed()
+            displayName: Publish Test Results
+
+          - script: |
+               mkdir -p drop
+               cp app.py requirements.txt drop/
+            displayName: Prepare Application Files
+
+          - task: PublishPipelineArtifact@1
+            inputs:
+              targetPath: 'drop'
+              artifact: 'python-app'
+              publishLocation: pipeline
+            displayName: Publish Pipeline Artifact
+
+  - stage: Deploy
+    displayName: Deploy Stage
+    dependsOn: Test
+    jobs:
+      - job: DeployJob
+        displayName: Simulate Deployment
+        steps:
+          - script: echo "Deploying Python Application.."
+            displayName: Deploy Application
