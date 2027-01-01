@@ -1,0 +1,202 @@
+
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  pythonVersion: '3.12'
+  artifactName: 'drop'
+
+  azureServiceConnection: 'AzureServiceConnection'
+  appServiceName: 'deepthi'
+  resourceGroupName: 'deepthi'
+
+  packageName: 'booknyx-common'
+  packageVersion: '0.1.0'
+
+  scmBuildDuringDeployment: 'true'
+  loadSampleData: '1'
+
+stages:
+
+# ==========================================
+# Stage 1: Test
+# ==========================================
+
+- stage: Test
+  displayName: 'Test Application'
+
+  jobs:
+  - job: RunTests
+    displayName: 'Run Python Tests'
+
+    steps:
+    - checkout: self
+
+    - task: UsePythonVersion@0
+      displayName: 'Select Python Version'
+      inputs:
+        versionSpec: '$(pythonVersion)'
+
+    - task: PipAuthenticate@1
+      displayName: 'Authenticate with Azure Artifacts'
+      inputs:
+        artifactFeeds: 'End-to-End DevOps Capstone/BookNyx'
+
+    - script: |
+        python -m pip install --upgrade pip
+        python -m pip install "$(packageName)==$(packageVersion)"
+      displayName: 'Install Internal Package from Azure Artifacts'
+
+    - script: |
+        python -m pip install --index-url https://pypi.org/simple -r requirements.txt
+      displayName: 'Install Application Dependencies'
+
+    - script: |
+        export PYTHONPATH="$(Build.SourcesDirectory)"
+
+        python -m pytest tests/ \
+          --cov=app \
+          --cov-report=xml:$(Common.TestResultsDirectory)/coverage.xml \
+          --junitxml=$(Common.TestResultsDirectory)/test-results.xml
+      displayName: 'Run Tests with Coverage'
+      continueOnError: true
+
+    - task: PublishTestResults@2
+      displayName: 'Publish Test Results'
+      condition: succeededOrFailed()
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: '$(Common.TestResultsDirectory)/test-results.xml'
+        testRunTitle: 'Booknyx Test Results'
+        failTaskOnFailedTests: false
+
+    - task: PublishCodeCoverageResults@2
+      displayName: 'Publish Code Coverage'
+      condition: succeededOrFailed()
+      inputs:
+        summaryFileLocation: '$(Common.TestResultsDirectory)/coverage.xml'
+        failIfCoverageEmpty: false
+
+
+# ==========================================
+# Stage 2: Package
+# ==========================================
+
+- stage: Package
+  displayName: 'Package Application'
+  dependsOn: Test
+
+  jobs:
+  - job: CreatePackage
+    displayName: 'Create Application ZIP'
+
+    steps:
+    - checkout: self
+
+    - task: CopyFiles@2
+      displayName: 'Copy Application Files'
+      inputs:
+        SourceFolder: '$(Build.SourcesDirectory)'
+        Contents: |
+          **
+          !**/.git/**
+          !**/.venv/**
+          !**/venv/**
+          !**/__pycache__/**
+          !**/.pytest_cache/**
+          !**/instance/**
+          !**/tests/**
+          !**/test_*.py
+          !**/conftest.py
+          !packages/**
+        TargetFolder: '$(Build.ArtifactStagingDirectory)/booknyx'
+
+    - script: |
+        echo "Verifying application files..."
+
+        test -f "$(Build.ArtifactStagingDirectory)/booknyx/app.py"
+        test -f "$(Build.ArtifactStagingDirectory)/booknyx/requirements.txt"
+
+        echo "Application files verified."
+      displayName: 'Verify Application Files'
+
+    - task: ArchiveFiles@2
+      displayName: 'Create Application ZIP'
+      inputs:
+        rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/booknyx'
+        includeRootFolder: false
+        archiveType: 'zip'
+        archiveFile: '$(Build.ArtifactStagingDirectory)/booknyx.zip'
+        replaceExistingArchive: true
+
+    - script: |
+        echo "Verifying ZIP package..."
+        ls -lh "$(Build.ArtifactStagingDirectory)/booknyx.zip"
+      displayName: 'Verify ZIP Package'
+
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish Pipeline Artifact'
+      inputs:
+        targetPath: '$(Build.ArtifactStagingDirectory)/booknyx.zip'
+        artifact: '$(artifactName)'
+        publishLocation: 'pipeline'
+
+
+# ==========================================
+# Stage 3: Deploy
+# ==========================================
+
+- stage: Deploy
+  displayName: 'Deploy to Azure App Service'
+  dependsOn: Package
+
+  jobs:
+  - job: DeployApplication
+    displayName: 'Deploy Booknyx'
+
+    steps:
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download Application Artifact'
+      inputs:
+        buildType: 'current'
+        artifactName: '$(artifactName)'
+        targetPath: '$(Pipeline.Workspace)/drop'
+
+    - script: |
+        echo "Verifying downloaded artifact..."
+        test -f "$(Pipeline.Workspace)/drop/booknyx.zip"
+        ls -lh "$(Pipeline.Workspace)/drop/booknyx.zip"
+      displayName: 'Verify Downloaded Artifact'
+
+    - task: AzureAppServiceSettings@1
+      displayName: 'Configure App Service Environment Variables'
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        appName: '$(appServiceName)'
+        resourceGroupName: '$(resourceGroupName)'
+        appSettings: |
+          [
+            {
+              "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",
+              "value": "$(scmBuildDuringDeployment)",
+              "slotSetting": false
+            },
+            {
+              "name": "LOAD_SAMPLE_DATA",
+              "value": "$(loadSampleData)",
+              "slotSetting": false
+            }
+          ]
+
+    - task: AzureWebApp@1
+      displayName: 'Deploy to Azure App Service'
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        appType: 'webAppLinux'
+        appName: '$(appServiceName)'
+        package: '$(Pipeline.Workspace)/drop/booknyx.zip'
+        runtimeStack: 'PYTHON|3.12'
+        startUpCommand: 'gunicorn --bind=0.0.0.0 --timeout 600 app:app'
